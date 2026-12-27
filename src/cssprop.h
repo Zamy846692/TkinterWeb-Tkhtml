@@ -298,7 +298,7 @@ const char * HtmlCssPropertyToString(int);
 #define CSS_CONST_MIN_CONSTANT 100
 #define CSS_PROPERTY_MIN_PROPERTY 0
 #define CSS_CONST_MAX_CONSTANT 258
-#define CSS_PROPERTY_MAX_PROPERTY 112
+#define CSS_PROPERTY_MAX_PROPERTY 116
 
 unsigned char *HtmlCssEnumeratedValues(int);
   
