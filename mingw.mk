@@ -15,6 +15,11 @@ TCL = /mingw64
 # TCLLIB = -L$(TCL)/lib -ltclstub$(TCLVERSION) -ltkstub$(TCLVERSION)
 TCLLIB = -L$(TCL)/lib -ltcl$(TCLVERSION) -ltk$(TCLVERSION) -ltclstub$(TCLVERSION) -ltkstub$(TCLVERSION)
 
+##### cairo is used by src/htmldraw.c (the Windows cairo backend), so it must
+#     be linked into both the shared library and hwish.
+CAIRO_LIBS = -lcairo
+TCLLIB += $(CAIRO_LIBS)
+
 ##### Extra libraries used by Tcl on Linux. These flags are only required to
 #     staticly link Tcl into an executable
 #
@@ -27,6 +32,14 @@ CFLAGS_RELEASE = -O2 -DNDEBUG
 CFLAGS_DEBUG   = -g -DTKHTML_ENABLE_PROFILE
 CFLAGS = $(CFLAGS_$(BUILD))
 CFLAGS += -DUSE_TCL_STUBS=1 -DUSE_TK_STUBS=1
+
+##### src/htmldraw.c includes the Tk private header <tkWinInt.h> when built
+#     for Windows (MinGW defines WIN32). Those headers are installed under
+#     $(TCL)/include/tkX.Y/tk-private/{win,generic}, which is not part of
+#     the normal include path. The wildcard keeps this working regardless of
+#     the installed Tk version.
+TK_PRIVATE_DIRS = $(wildcard $(TCL)/include/tk*/tk-private)
+CFLAGS += $(foreach d,$(TK_PRIVATE_DIRS),-I$(d)/win -I$(d)/generic)
 
 ##### The name of the shared library file to build.
 #
@@ -43,6 +56,7 @@ MKSHLIB = $(CC) -shared -static-libgcc -static-libstdc++
 TCLSTUBSLIB =  "$(TCL)/lib/libtclstub$(TCLVERSION).a" 
 TCLSTUBSLIB += "$(TCL)/lib/libtkstub$(TCLVERSION).a" 
 TCLSTUBSLIB += -LC:/Tcl/lib
+TCLSTUBSLIB += $(CAIRO_LIBS)
 
 ##### Commands to run tclsh on the build platform (to generate C files
 #     to be passed to $(CC) from tcl scripts).

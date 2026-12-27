@@ -9503,6 +9503,14 @@ printf "%s\n" "$as_me: Adding private Tk headers from: ${TK_SRC_DIR}/win" >&6;}
 	PKG_INCLUDES="$PKG_INCLUDES $i"
     done
 
+    { printf "%s\n" "$as_me:${as_lineno-$LINENO}: Adding private Tk headers from: ${TK_SRC_DIR}/generic" >&5
+printf "%s\n" "$as_me: Adding private Tk headers from: ${TK_SRC_DIR}/generic" >&6;}
+
+    vars="-I"${TK_SRC_DIR}/generic""
+    for i in $vars; do
+	PKG_INCLUDES="$PKG_INCLUDES $i"
+    done
+
 
 
     { printf "%s\n" "$as_me:${as_lineno-$LINENO}: Adding cairo to SHLIB_LD_LIBS" >&5

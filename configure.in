@@ -229,6 +229,9 @@ case "$SYSTEM" in
     AC_MSG_NOTICE([Detected Windows system])
     AC_MSG_NOTICE([Adding private Tk headers from: ${TK_SRC_DIR}/win])
     TEA_ADD_INCLUDES([-I"${TK_SRC_DIR}/win"])
+    dnl tkWinInt.h includes "tkInt.h", which lives in the generic subdirectory.
+    AC_MSG_NOTICE([Adding private Tk headers from: ${TK_SRC_DIR}/generic])
+    TEA_ADD_INCLUDES([-I"${TK_SRC_DIR}/generic"])
 
     AC_MSG_NOTICE([Adding cairo to SHLIB_LD_LIBS])
     SHLIB_LD_LIBS="$SHLIB_LD_LIBS -lcairo"
