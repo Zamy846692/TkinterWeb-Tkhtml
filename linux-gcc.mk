@@ -1,9 +1,5 @@
 
-##### Top of the Tkhtml source tree - the directory with this file in it.
-#
-TOP = $(HOME)/work/tkhtml/htmlwidget
-
-##### BUILD can be DEBUG, RELEASE or MEMDEBUG.
+##### BUILD can be DEBUG, RELEASE, MEMDEBUG or PROFILE.
 #
 BUILD = DEBUG
 # BUILD = RELEASE
@@ -16,7 +12,7 @@ HV3_POLIPO = $(HOME)/bin/hv3_polipo
 
 ##### Version of and path to the Tcl installation to use.
 #
-TCLVERSION = 8.5
+TCLVERSION = 8.6
 
 TCL_RELEASE  = $(HOME)/tcl
 TCL_DEBUG    = $(HOME)/tcl
@@ -25,28 +21,13 @@ TCL_PROFILE  = $(HOME)/tcl_profile
 TCL_MEMDEBUG = $(HOME)/memtcl
 TCL = $(TCL_$(BUILD))
 
-# MKSTARKIT = ~/tcl/bin/tclkit-linux-x86-xft ~/bin/sdx.kit wrap
-MKSTARKIT = ~/bin/tclkit ~/bin/sdx.kit wrap
-STARKITRT = ~/bin/tclkit
-
-##### Javascript libaries - libgc.a and libsee.a
-#
-JS_SHARED_LIB = libTclqjs.so
-
-JSLIB   = $(HOME)/work/tkhtml/js/lib/libgc.a
-JSLIB  += $(HOME)/work/tkhtml/js/lib/libsee.a -lpthread
-JSFLAGS = -I$(HOME)/work/tkhtml/js/include
-
-#JSLIB  = $(HOME)/javascript/install_nogc/lib/libsee.a
-#JSFLAGS = -I$(HOME)/javascript/install_nogc/include -DNO_HAVE_GC
-
 ##### Flags passed to the C-compiler to link to Tcl.
 #
-# TCLLIB_DEBUG   = -L$(TCL)/lib -ltcl$(TCLVERSION)g -ltk$(TCLVERSION)g 
-TCLLIB_RELEASE  = -L$(TCL)/lib -ltcl$(TCLVERSION) -ltk$(TCLVERSION)   
-TCLLIB_DEBUG    = -L$(TCL)/lib -ltcl$(TCLVERSION) -ltk$(TCLVERSION)   
+# TCLLIB_DEBUG   = -L$(TCL)/lib -ltcl$(TCLVERSION)g -ltk$(TCLVERSION)g
+TCLLIB_RELEASE  = -L$(TCL)/lib -ltcl$(TCLVERSION) -ltk$(TCLVERSION)
+TCLLIB_DEBUG    = -L$(TCL)/lib -ltcl$(TCLVERSION) -ltk$(TCLVERSION)
 
-TCLLIB_PROFILE  = $(TCL_PROFILE)/lib/libtcl8.5.a $(TCL_PROFILE)/lib/libtk8.5.a
+TCLLIB_PROFILE  = $(TCL_PROFILE)/lib/libtcl$(TCLVERSION).a $(TCL_PROFILE)/lib/libtk$(TCLVERSION).a
 TCLLIB_PROFILE  += -lX11 -lXft -lXss
 
 TCLLIB_MEMDEBUG = $(TCLLIB_DEBUG)
@@ -80,25 +61,41 @@ SHARED_LIB = $(SHARED_LIB_$(BUILD))
 
 ##### Command to build a shared library from a set of object files. The
 #     command executed will be:
-# 
-#         $(MKSHLIB) $(OBJS) -o $(SHARED_LIB)
+#
+#         $(MKSHLIB) $(OBJS) $(TCLSTUBSLIB) -o $(SHARED_LIB)
 #
 MKSHLIB = $(CC) -shared
-TCLSTUBSLIB_MEMDEBUG  =  "/home/dan/memtcl/lib/libtclstub8.5.a" 
-TCLSTUBSLIB_MEMDEBUG += "/home/dan/memtcl/lib/libtkstub8.5.a" 
+TCLSTUBSLIB_MEMDEBUG  = "$(TCL)/lib/libtclstub$(TCLVERSION).a"
+TCLSTUBSLIB_MEMDEBUG += "$(TCL)/lib/libtkstub$(TCLVERSION).a"
 
 TCLSTUBSLIB = $(TCLSTUBSLIB_$(BUILD))
 
+##### Commands to run tclsh and wish.
+#
+TCLSH = $(TCL)/bin/tclsh$(TCLVERSION)
+WISH = $(TCL)/bin/wish$(TCLVERSION)
+
+##### Strip the shared library
+#
 STRIP_RELEASE = strip
 STRIP_DEBUG = true
 STRIP_MEMDEBUG = $(STRIP_DEBUG)
 STRIP_PROFILE = $(STRIP_DEBUG)
 STRIP = $(STRIP_$(BUILD))
 
-##### Commands to run tclsh and wish.
+# NOTE: This must be a tclkit with the same word size as the shared library
+#     built here. A 32-bit runtime cannot load a 64-bit libTkhtml3.so
+#     (hv3-linux-x86 would start and exit immediately).
+# MKSTARKIT = ~/tcl/bin/tclkit-linux-x86-xft ~/bin/sdx.kit wrap
+MKSTARKIT = ~/bin/tclkit ~/bin/sdx.kit wrap
+STARKITRT = ~/bin/tclkit
+
+##### Javascript library - libquickjs.a
 #
-TCLSH = $(TCL)/bin/tclsh$(TCLVERSION)
-WISH = $(TCL)/bin/wish$(TCLVERSION)
+JS_SHARED_LIB = libTclqjs.so
+
+JSLIB   = $(HOME)/quickjs/libquickjs.a
+JSFLAGS = -I$(HOME)/quickjs
 
 ##### Installation directories used by the 'install' target.
 #
@@ -119,12 +116,22 @@ install: binaries
 
 hv3-linux-x86: hv3_img.kit
 	cp $(STARKITRT) starkit_runtime
-	$(MKSTARKIT) hv3_img.bin -runtime ./starkit_runtime
+	rm -f hv3_img.bin
+	timeout -k 10 20 $(MKSTARKIT) hv3_img.bin -runtime ./starkit_runtime > sdx_wrap.log 2>&1 || true
+	@grep -q "updates applied" sdx_wrap.log || { echo "ERROR: sdx wrap failed" >&2 ; cat sdx_wrap.log >&2 ; exit 1 ; }
+	@cat sdx_wrap.log
+	@test -s hv3_img.bin
 	mv hv3_img.bin hv3-linux-x86
+	chmod 644 hv3-linux-x86
 
 hv3-linux-x86.gz: hv3-linux-x86
 	gzip hv3-linux-x86
 	chmod 644 hv3-linux-x86.gz
 
 ###############################################################################
+
+##### Top of the Tkhtml source tree - the directory with this file in it.
+#
+TOP = $(dir $(abspath $(lastword $(MAKEFILE_LIST))))
+
 include $(TOP)/main.mk
