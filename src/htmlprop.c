@@ -1752,12 +1752,20 @@ propertyValuesSetSize (HtmlComputedValuesCreator *p, int *pIVal, unsigned int p_
 static int 
 propertyValuesSetPSize (HtmlComputedValuesCreator *p, int *pIVal, unsigned int p_mask, CssProperty *pProp, unsigned int allow_mask)
 {
-    assert(p_mask != 0);
-
-    /* Clear the bits in the inherit and percent masks for this property */
-    p->values.mask &= ~p_mask;
-    p->em_mask &= ~p_mask;
-    p->ex_mask &= ~p_mask;    
+    /* Unlike the LENGTH properties, the 'border-radius' longhands have no
+     * PROP_MASK_XXX bits of their own - every bit of HtmlComputedValues.mask
+     * is already allocated (see the PROP_MASK_XXX definitions in htmlprop.h),
+     * so the PROPDEF() entries in propdefs[] leave p_mask as zero. That is
+     * harmless here: percentages are handled by the "store as a negative
+     * value" hack below and em/ex values are not supported for border-radius
+     * (propertyValuesSetLength() rejects them when the em/ex mask is zero).
+     */
+    if (p_mask) {
+        /* Clear the bits in the inherit and percent masks for this property */
+        p->values.mask &= ~p_mask;
+        p->em_mask &= ~p_mask;
+        p->ex_mask &= ~p_mask;
+    }
 
     switch (pProp->eType) {
         /* TODO Percentages are still stored as integers - this is wrong */
